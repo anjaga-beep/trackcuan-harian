@@ -3,48 +3,140 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TrackCuan - Pengeluaran Harian</title>
+  <title>TrackCuan — Kontrol Pengeluaran Harian</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; background: #f6f7f9; color: #111; }
-    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    input, select, button { padding: 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
-    input, select { flex: 1 1 140px; }
-    button { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: 600; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .stat-box { background: #f3f4f6; padding: 12px; border-radius: 10px; }
-    .muted { color: #6b7280; font-size: 13px; }
+    :root {
+      --bg: #0b1020;
+      --card: #121a30;
+      --card-2: #18223f;
+      --text: #eef2ff;
+      --muted: #9aa6c7;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: rgba(255,255,255,.09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 20px 14px 48px;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .top {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .pill {
+      font-size: 12px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(56,189,248,.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,.3);
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 560px) { .grid-3 { grid-template-columns: 1fr; } }
+    .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .bar-wrap { height: 10px; background: rgba(255,255,255,.08); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar { height: 100%; width: 0%; background: var(--ok); transition: width .25s ease; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    input, select, button {
+      border-radius: 12px; border: 1px solid var(--border);
+      padding: 11px 12px; font-size: 14px; color: var(--text); background: var(--card-2);
+    }
+    input, select { flex: 1 1 150px; }
+    button { cursor: pointer; font-weight: 600; background: var(--accent); color: #061224; border: none; }
+    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chip { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .cat-row { margin-top: 10px; }
+    .cat-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .cat-track { height: 7px; background: rgba(255,255,255,.08); border-radius: 999px; overflow: hidden; }
+    .cat-fill { height: 100%; background: var(--accent); }
     ul { list-style: none; padding: 0; margin: 0; }
-    li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; font-size: 14px; }
-    .del { background: transparent; color: #dc2626; padding: 4px 8px; }
+    li {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+    }
+    li:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .insight {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.25); font-size: 13px;
+    }
   </style>
 </head>
 <body>
-  <h2>TrackCuan Harian</h2>
-  <div class="card">
-    <label class="muted">Target Budget Bulanan (Rp)</label>
-    <div class="row">
-      <input id="budgetInput" type="number" min="0" placeholder="Contoh: 1500000" />
-      <button id="saveBudgetBtn" type="button">Simpan</button>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h2 style="margin:0;">TrackCuan</h2>
+        <div class="muted">Pantau bocor halus &amp; estimasi hemat harian</div>
+      </div>
+      <span class="pill" id="safeDailyPill">Saran/hari: Rp0</span>
     </div>
-  </div>
 
-  <div class="card stats">
-    <div class="stat-box">
-      <div class="muted">Total Keluar</div>
-      <div id="totalSpent" style="font-size:18px;font-weight:700;">Rp0</div>
-    </div>
-    <div class="stat-box">
-      <div class="muted">Sisa Estimasi</div>
-      <div id="remainingBudget" style="font-size:18px;font-weight:700;">Rp0</div>
-    </div>
-  </div>
-
-  <div class="card">
-    <form id="expenseForm">
+    <div class="card">
+      <div class="muted">Target Budget Bulanan (Rp)</div>
       <div class="row">
-        <input id="amountInput" type="number" min="1" placeholder="Nominal (Rp)" required />
-        <select id="categoryInput">
+        <input id="budgetInput" type="number" min="0" placeholder="Contoh: 3000000" />
+        <button id="saveBudgetBtn" type="button">Simpan Budget</button>
+        <button id="exportBtn" type="button" class="ghost">Export CSV</button>
+        <button id="resetBtn" type="button" class="danger">Reset</button>
+      </div>
+      <div class="bar-wrap"><div class="bar" id="budgetBar"></div></div>
+      <div class="muted" id="budgetMeta" style="margin-top:6px;">0% terpakai</div>
+    </div>
+
+    <div class="card grid-3">
+      <div class="kpi"><div class="label">Total Keluar</div><div class="val" id="totalSpent">Rp0</div></div>
+      <div class="kpi"><div class="label">Sisa Budget</div><div class="val" id="remainingBudget">Rp0</div></div>
+      <div class="kpi"><div class="label">Potensi Hemat (25%)</div><div class="val" id="estSave">Rp0</div></div>
+    </div>
+
+    <div class="card">
+      <form id="expenseForm">
+        <div class="row">
+          <input id="amountInput" type="number" min="1" placeholder="Nominal (Rp)" required />
+          <select id="categoryInput">
+            <option value="Makan">Makan</option>
+            <option value="Jajan/Kopi">Jajan/Kopi</option>
+            <option value="Transport">Transport</option>
+            <option value="Tagihan">Tagihan</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div class="row">
+          <input id="noteInput" type="text" placeholder="Catatan singkat (mis. kopi susu, bensin)" />
+          <button type="submit">+ Catat</button>
+        </div>
+      </form>
+      <div class="chips">
+        <button type="button" class="chip" data-quick="15000|Jajan/Kopi|Kopi">+15rb Kopi</button>
+        <button type="button" class="chip" data-quick="25000|Makan|Makan siang">+25rb Makan</button>
+        <button type="button" class="chip" data-quick="10000|Transport|Bensin/Parkir">+10rb Transport</button>
+      </div>
+      <div class="insight" id="insightText">Belum ada data. Mulai catat 3 hari buat lihat kebocoran.</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px;">Komposisi Kategori</h3>
+      <div id="categoryBars" class="muted">Belum ada pengeluaran.</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <h3 style="margin:0;">Riwayat</h3>
+        <select id="filterCat" style="flex:0 0 auto;padding:7px 10px;font-size:12px;">
+          <option value="ALL">Semua kategori</option>
           <option value="Makan">Makan</option>
           <option value="Jajan/Kopi">Jajan/Kopi</option>
           <option value="Transport">Transport</option>
@@ -52,17 +144,8 @@
           <option value="Lainnya">Lainnya</option>
         </select>
       </div>
-      <div class="row">
-        <input id="noteInput" type="text" placeholder="Catatan singkat (opsional)" />
-        <button type="submit">Catat</button>
-      </div>
-    </form>
-    <p id="insightText" class="muted" style="margin-top:12px;">Belum ada data pengeluaran.</p>
-  </div>
-
-  <div class="card">
-    <h3 style="margin:0 0 8px;">Riwayat</h3>
-    <ul id="expenseList"></ul>
+      <ul id="expenseList"></ul>
+    </div>
   </div>
 
   <script>
@@ -74,48 +157,80 @@
     let budget = Number(localStorage.getItem(KEY_BUD) || 0);
     document.getElementById('budgetInput').value = budget || '';
 
+    function save() {
+      localStorage.setItem(KEY_EXP, JSON.stringify(expenses));
+      localStorage.setItem(KEY_BUD, String(budget));
+    }
+
     function render() {
-      const total = expenses.reduce((s, item) => s + item.amount, 0);
+      const total = expenses.reduce((s, e) => s + e.amount, 0);
       const rem = budget - total;
+      const pct = budget > 0 ? Math.min(100, Math.round((total / budget) * 100)) : 0;
+
+      const now = new Date();
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+      const safeDaily = rem > 0 ? Math.round(rem / daysLeft) : 0;
+
+      document.getElementById('safeDailyPill').textContent = `Saran/hari: ${fmt(safeDaily)}`;
       document.getElementById('totalSpent').textContent = fmt(total);
       document.getElementById('remainingBudget').textContent = (rem < 0 ? '-' : '') + fmt(Math.abs(rem));
 
+      const bar = document.getElementById('budgetBar');
+      bar.style.width = pct + '%';
+      bar.style.background = pct >= 90 ? 'var(--bad)' : pct >= 70 ? 'var(--warn)' : 'var(--ok)';
+      document.getElementById('budgetMeta').textContent =
+        budget > 0 ? `${pct}% terpakai dari ${fmt(budget)} (${daysLeft} hari tersisa)` : 'Atur target budget bulanan dulu.';
+
       const byCat = {};
       for (const e of expenses) byCat[e.category] = (byCat[e.category] || 0) + e.amount;
-      const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
-      const insight = document.getElementById('insightText');
-      if (!top) {
-        insight.textContent = 'Belum ada data pengeluaran.';
+      const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+      const top = entries[0];
+      const estSave = top ? Math.round(top[1] * 0.25) : 0;
+      document.getElementById('estSave').textContent = fmt(estSave);
+      document.getElementById('insightText').textContent = top
+        ? `Kategori terboros: ${top[0]} (${fmt(top[1])}). Tekan 25% saja bisa hemat ~${fmt(estSave)}.`
+        : 'Belum ada data. Mulai catat 3 hari buat lihat kebocoran.';
+
+      const barsEl = document.getElementById('categoryBars');
+      if (!entries.length) {
+        barsEl.innerHTML = '<span class="muted">Belum ada pengeluaran.</span>';
       } else {
-        const estSave = Math.round(top[1] * 0.25);
-        insight.textContent = `Kategori terboros: ${top[0]} (${fmt(top[1])}). Tekan 25% saja bisa hemat ~${fmt(estSave)}.`;
+        barsEl.innerHTML = entries.map(([cat, amt]) => {
+          const p = total ? Math.round((amt / total) * 100) : 0;
+          return `<div class="cat-row">
+            <div class="cat-head"><span>${cat}</span><span>${fmt(amt)} (${p}%)</span></div>
+            <div class="cat-track"><div class="cat-fill" style="width:${p}%"></div></div>
+          </div>`;
+        }).join('');
       }
 
+      const filter = document.getElementById('filterCat').value;
+      const filtered = expenses
+        .map((e, i) => ({ ...e, i }))
+        .filter(e => filter === 'ALL' || e.category === filter);
+
       const list = document.getElementById('expenseList');
-      list.innerHTML = expenses.map((e, i) => `
+      list.innerHTML = filtered.length ? filtered.map(e => `
         <li>
           <div>
-            <strong>${e.category}</strong> <span class="muted">${e.note ? '- ' + e.note : ''}</span><br/>
+            <strong>${e.category}</strong> ${e.note ? `<span class="muted">• ${e.note}</span>` : ''}<br/>
             <span class="muted">${e.date}</span>
           </div>
-          <div>
+          <div style="display:flex;align-items:center;gap:8px;">
             <strong>${fmt(e.amount)}</strong>
-            <button class="del" onclick="removeItem(${i})" title="Hapus">x</button>
+            <button class="ghost" style="padding:5px 9px;" onclick="removeItem(${e.i})">Hapus</button>
           </div>
         </li>
-      `).join('');
+      `).join('') : '<li class="muted">Tidak ada catatan untuk filter ini.</li>';
     }
 
-    window.removeItem = i => {
-      expenses.splice(i, 1);
-      localStorage.setItem(KEY_EXP, JSON.stringify(expenses));
-      render();
-    };
+    window.removeItem = i => { expenses.splice(i, 1); save(); render(); };
 
     document.getElementById('saveBudgetBtn').addEventListener('click', () => {
       budget = Math.max(0, Number(document.getElementById('budgetInput').value || 0));
-      localStorage.setItem(KEY_BUD, String(budget));
-      render();
+      save(); render();
     });
 
     document.getElementById('expenseForm').addEventListener('submit', ev => {
@@ -125,10 +240,33 @@
       const note = document.getElementById('noteInput').value.trim();
       if (!amount) return;
       expenses.unshift({ amount, category, note, date: new Date().toLocaleDateString('id-ID') });
-      localStorage.setItem(KEY_EXP, JSON.stringify(expenses));
       document.getElementById('amountInput').value = '';
       document.getElementById('noteInput').value = '';
-      render();
+      save(); render();
+    });
+
+    document.querySelectorAll('[data-quick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [amt, cat, note] = btn.dataset.quick.split('|');
+        expenses.unshift({ amount: Number(amt), category: cat, note, date: new Date().toLocaleDateString('id-ID') });
+        save(); render();
+      });
+    });
+
+    document.getElementById('filterCat').addEventListener('change', render);
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const rows = [['Tanggal', 'Kategori', 'Catatan', 'Nominal'], ...expenses.map(e => [e.date, e.category, e.note || '', e.amount])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'trackcuan.csv';
+      a.click();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!confirm('Hapus semua riwayat pengeluaran?')) return;
+      expenses = []; save(); render();
     });
 
     render();
