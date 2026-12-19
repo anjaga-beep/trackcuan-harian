@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrackCuan - Pengeluaran Harian</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; background: #f6f7f9; color: #111; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    input, select, button { padding: 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+    input, select { flex: 1 1 140px; }
+    button { background: #111827; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: #f3f4f6; padding: 12px; border-radius: 10px; }
+    .muted { color: #6b7280; font-size: 13px; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+    .del { background: transparent; color: #dc2626; padding: 4px 8px; }
+  </style>
+</head>
+<body>
+  <h2>TrackCuan Harian</h2>
+  <div class="card">
+    <label class="muted">Target Budget Bulanan (Rp)</label>
+    <div class="row">
+      <input id="budgetInput" type="number" min="0" placeholder="Contoh: 1500000" />
+      <button id="saveBudgetBtn" type="button">Simpan</button>
+    </div>
+  </div>
+
+  <div class="card stats">
+    <div class="stat-box">
+      <div class="muted">Total Keluar</div>
+      <div id="totalSpent" style="font-size:18px;font-weight:700;">Rp0</div>
+    </div>
+    <div class="stat-box">
+      <div class="muted">Sisa Estimasi</div>
+      <div id="remainingBudget" style="font-size:18px;font-weight:700;">Rp0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <form id="expenseForm">
+      <div class="row">
+        <input id="amountInput" type="number" min="1" placeholder="Nominal (Rp)" required />
+        <select id="categoryInput">
+          <option value="Makan">Makan</option>
+          <option value="Jajan/Kopi">Jajan/Kopi</option>
+          <option value="Transport">Transport</option>
+          <option value="Tagihan">Tagihan</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+      <div class="row">
+        <input id="noteInput" type="text" placeholder="Catatan singkat (opsional)" />
+        <button type="submit">Catat</button>
+      </div>
+    </form>
+    <p id="insightText" class="muted" style="margin-top:12px;">Belum ada data pengeluaran.</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px;">Riwayat</h3>
+    <ul id="expenseList"></ul>
+  </div>
+
+  <script>
+    const KEY_EXP = 'trackcuan_exp_v1';
+    const KEY_BUD = 'trackcuan_bud_v1';
+    const fmt = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+
+    let expenses = JSON.parse(localStorage.getItem(KEY_EXP) || '[]');
+    let budget = Number(localStorage.getItem(KEY_BUD) || 0);
+    document.getElementById('budgetInput').value = budget || '';
+
+    function render() {
+      const total = expenses.reduce((s, item) => s + item.amount, 0);
+      const rem = budget - total;
+      document.getElementById('totalSpent').textContent = fmt(total);
+      document.getElementById('remainingBudget').textContent = (rem < 0 ? '-' : '') + fmt(Math.abs(rem));
+
+      const byCat = {};
+      for (const e of expenses) byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+      const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+      const insight = document.getElementById('insightText');
+      if (!top) {
+        insight.textContent = 'Belum ada data pengeluaran.';
+      } else {
+        const estSave = Math.round(top[1] * 0.25);
+        insight.textContent = `Kategori terboros: ${top[0]} (${fmt(top[1])}). Tekan 25% saja bisa hemat ~${fmt(estSave)}.`;
+      }
+
+      const list = document.getElementById('expenseList');
+      list.innerHTML = expenses.map((e, i) => `
+        <li>
+          <div>
+            <strong>${e.category}</strong> <span class="muted">${e.note ? '- ' + e.note : ''}</span><br/>
+            <span class="muted">${e.date}</span>
+          </div>
+          <div>
+            <strong>${fmt(e.amount)}</strong>
+            <button class="del" onclick="removeItem(${i})" title="Hapus">x</button>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    window.removeItem = i => {
+      expenses.splice(i, 1);
+      localStorage.setItem(KEY_EXP, JSON.stringify(expenses));
+      render();
+    };
+
+    document.getElementById('saveBudgetBtn').addEventListener('click', () => {
+      budget = Math.max(0, Number(document.getElementById('budgetInput').value || 0));
+      localStorage.setItem(KEY_BUD, String(budget));
+      render();
+    });
+
+    document.getElementById('expenseForm').addEventListener('submit', ev => {
+      ev.preventDefault();
+      const amount = Number(document.getElementById('amountInput').value);
+      const category = document.getElementById('categoryInput').value;
+      const note = document.getElementById('noteInput').value.trim();
+      if (!amount) return;
+      expenses.unshift({ amount, category, note, date: new Date().toLocaleDateString('id-ID') });
+      localStorage.setItem(KEY_EXP, JSON.stringify(expenses));
+      document.getElementById('amountInput').value = '';
+      document.getElementById('noteInput').value = '';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
