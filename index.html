@@ -172,15 +172,7 @@
       const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
       const safeDaily = rem > 0 ? Math.round(rem / daysLeft) : 0;
 
-      document.getElementById('safeDailyPill').textContent = `Saran/hari: ${fmt(safeDaily)}`;
-      document.getElementById('totalSpent').textContent = fmt(total);
-      document.getElementById('remainingBudget').textContent = (rem < 0 ? '-' : '') + fmt(Math.abs(rem));
-
-      const bar = document.getElementById('budgetBar');
-      bar.style.width = pct + '%';
-      bar.style.background = pct >= 90 ? 'var(--bad)' : pct >= 70 ? 'var(--warn)' : 'var(--ok)';
-      document.getElementById('budgetMeta').textContent =
-        budget > 0 ? `${pct}% terpakai dari ${fmt(budget)} (${daysLeft} hari tersisa)` : 'Atur target budget bulanan dulu.';
+      document.getElementById('safeDailyPill').textContent = `Saran/hari: ${fmt(safeDaily)}`; document.getElementById('totalSpent').textContent = fmt(total); document.getElementById('remainingBudget').textContent = (rem < 0 ? '-' : '') + fmt(Math.abs(rem));  const bar = document.getElementById('budgetBar'); bar.style.width = pct + '\%'; bar.style.background = pct >= 90 ? 'var(--bad)' : pct >= 70 ? 'var(--warn)' : 'var(--ok)'; document.getElementById('budgetMeta').textContent = budget > 0 ? `${pct}% terpakai dari ${fmt(budget)} (${daysLeft} hari tersisa)` : 'Atur target budget bulanan dulu.';
 
       const byCat = {};
       for (const e of expenses) byCat[e.category] = (byCat[e.category] || 0) + e.amount;
@@ -201,75 +193,4 @@
           const p = total ? Math.round((amt / total) * 100) : 0;
           return `<div class="cat-row">
             <div class="cat-head"><span>${cat}</span><span>${fmt(amt)} (${p}%)</span></div>
-            <div class="cat-track"><div class="cat-fill" style="width:${p}%"></div></div>
-          </div>`;
-        }).join('');
-      }
-
-      const filter = document.getElementById('filterCat').value;
-      const filtered = expenses
-        .map((e, i) => ({ ...e, i }))
-        .filter(e => filter === 'ALL' || e.category === filter);
-
-      const list = document.getElementById('expenseList');
-      list.innerHTML = filtered.length ? filtered.map(e => `
-        <li>
-          <div>
-            <strong>${e.category}</strong> ${e.note ? `<span class="muted">• ${e.note}</span>` : ''}<br/>
-            <span class="muted">${e.date}</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <strong>${fmt(e.amount)}</strong>
-            <button class="ghost" style="padding:5px 9px;" onclick="removeItem(${e.i})">Hapus</button>
-          </div>
-        </li>
-      `).join('') : '<li class="muted">Tidak ada catatan untuk filter ini.</li>';
-    }
-
-    window.removeItem = i => { expenses.splice(i, 1); save(); render(); };
-
-    document.getElementById('saveBudgetBtn').addEventListener('click', () => {
-      budget = Math.max(0, Number(document.getElementById('budgetInput').value || 0));
-      save(); render();
-    });
-
-    document.getElementById('expenseForm').addEventListener('submit', ev => {
-      ev.preventDefault();
-      const amount = Number(document.getElementById('amountInput').value);
-      const category = document.getElementById('categoryInput').value;
-      const note = document.getElementById('noteInput').value.trim();
-      if (!amount) return;
-      expenses.unshift({ amount, category, note, date: new Date().toLocaleDateString('id-ID') });
-      document.getElementById('amountInput').value = '';
-      document.getElementById('noteInput').value = '';
-      save(); render();
-    });
-
-    document.querySelectorAll('[data-quick]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const [amt, cat, note] = btn.dataset.quick.split('|');
-        expenses.unshift({ amount: Number(amt), category: cat, note, date: new Date().toLocaleDateString('id-ID') });
-        save(); render();
-      });
-    });
-
-    document.getElementById('filterCat').addEventListener('change', render);
-
-    document.getElementById('exportBtn').addEventListener('click', () => {
-      const rows = [['Tanggal', 'Kategori', 'Catatan', 'Nominal'], ...expenses.map(e => [e.date, e.category, e.note || '', e.amount])];
-      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = 'trackcuan.csv';
-      a.click();
-    });
-
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      if (!confirm('Hapus semua riwayat pengeluaran?')) return;
-      expenses = []; save(); render();
-    });
-
-    render();
-  </script>
-</body>
-</html>
+            <div class="cat-track"><div class="cat-fill
